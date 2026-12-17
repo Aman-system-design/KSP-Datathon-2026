@@ -90,6 +90,7 @@ export function createDashboardService({ repository, now, idFactory }) {
 
   return Object.freeze({
     async create({ access, input, idempotencyKey }) {
+      if (!hasAction(access, 'MANAGE_DASHBOARD')) fail('FORBIDDEN_ACTION');
       const name = String(input?.name ?? '').trim();
       if (!access?.actualUserId || !name || name.length > 128) fail('INVALID_REQUEST');
       const description = String(input.description ?? '').trim();
@@ -122,6 +123,7 @@ export function createDashboardService({ repository, now, idFactory }) {
       }
     },
     async get({ access, dashboardId }) {
+      if (!hasAction(access, 'READ_DASHBOARD')) fail('FORBIDDEN_ACTION');
       const dashboard = await requireVisible(dashboardId, access);
       const items = await repository.listDashboardItems(dashboardId);
       if (access.role !== 'STATION_OPERATIONS') return { ...dashboard, items };
@@ -132,6 +134,7 @@ export function createDashboardService({ repository, now, idFactory }) {
       return { ...dashboard, items: allowedItems };
     },
     async list({ access }) {
+      if (!hasAction(access, 'READ_DASHBOARD')) fail('FORBIDDEN_ACTION');
       const dashboards = await repository.listDashboards();
       const visible = [];
       for (const dashboard of dashboards) {
@@ -148,6 +151,7 @@ export function createDashboardService({ repository, now, idFactory }) {
       return visible;
     },
     async update({ access, dashboardId, expectedVersion, input }) {
+      if (!hasAction(access, 'MANAGE_DASHBOARD')) fail('FORBIDDEN_ACTION');
       const current = await requireOwner(dashboardId, access);
       const name = String(input?.name ?? '').trim();
       if (!name || name.length > 128) fail('INVALID_REQUEST');
@@ -175,11 +179,13 @@ export function createDashboardService({ repository, now, idFactory }) {
       return updated;
     },
     async remove({ access, dashboardId }) {
+      if (!hasAction(access, 'MANAGE_DASHBOARD')) fail('FORBIDDEN_ACTION');
       await requireOwner(dashboardId, access);
       await repository.deleteDashboard(dashboardId);
       return { deleted: true };
     },
     async addItem({ access, dashboardId, reportId, layout }) {
+      if (!hasAction(access, 'MANAGE_DASHBOARD')) fail('FORBIDDEN_ACTION');
       await requireOwner(dashboardId, access);
       const report = await repository.getReport(reportId);
       if (!await canViewReport(report, access) || !validLayout(layout)) fail('INVALID_REQUEST');
@@ -188,6 +194,7 @@ export function createDashboardService({ repository, now, idFactory }) {
       });
     },
     async replaceItems({ access, dashboardId, items, idempotencyKey }) {
+      if (!hasAction(access, 'MANAGE_DASHBOARD')) fail('FORBIDDEN_ACTION');
       await requireOwner(dashboardId, access);
       if (!Array.isArray(items) || items.length > 24) fail('INVALID_REQUEST');
       const key = typeof idempotencyKey === 'string' && idempotencyKey.trim() ? idempotencyKey.trim() : null;
@@ -211,6 +218,7 @@ export function createDashboardService({ repository, now, idFactory }) {
       return result;
     },
     async share({ access, dashboardId, target, permission = 'VIEW' }) {
+      if (!hasAction(access, 'MANAGE_DASHBOARD')) fail('FORBIDDEN_ACTION');
       await requireOwner(dashboardId, access);
       const values = [target?.userId, target?.role, target?.unitId].filter(value => value !== undefined);
       if (values.length !== 1 || permission !== 'VIEW') fail('INVALID_REQUEST');
@@ -243,6 +251,7 @@ export function createDashboardService({ repository, now, idFactory }) {
       }
     },
     async setPersonalLanding({ access, dashboardId }) {
+      if (!hasAction(access, 'READ_DASHBOARD')) fail('FORBIDDEN_ACTION');
       await requireVisible(dashboardId, access);
       return repository.upsertUserPreference({
         id: `PREF-${access.actualUserId}`, userId: access.actualUserId,
@@ -250,6 +259,7 @@ export function createDashboardService({ repository, now, idFactory }) {
       });
     },
     async resolveLanding({ access }) {
+      if (!hasAction(access, 'READ_DASHBOARD')) fail('FORBIDDEN_ACTION');
       const preference = await repository.getUserPreference(access.actualUserId);
       if (access.role === 'STATION_OPERATIONS') {
         const dashboards = await repository.listDashboards();
@@ -268,6 +278,7 @@ export function createDashboardService({ repository, now, idFactory }) {
       return undefined;
     },
     async cloneForOwner({ access, dashboardId, input = {} }) {
+      if (!hasAction(access, 'MANAGE_DASHBOARD')) fail('FORBIDDEN_ACTION');
       const source = await requireVisible(dashboardId, access);
       if (access.role !== 'STATION_OPERATIONS') fail('FORBIDDEN_ACTION');
       const priorPreference = await repository.getUserPreference(access.actualUserId);

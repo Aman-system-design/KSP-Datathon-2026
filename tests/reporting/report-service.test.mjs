@@ -5,7 +5,7 @@ import { buildDemoState } from '../../src/backend/repository/build-demo-state.mj
 import { MemoryIntelligenceRepository } from '../../src/backend/repository/memory-repository.mjs';
 import { createReportService } from '../../src/backend/reporting/report-service.mjs';
 
-const access = (userId, role = 'CRIME_ANALYST', units = [101], actions = []) => ({
+const access = (userId, role = 'CRIME_ANALYST', units = [101], actions = ['READ_REPORT', 'MANAGE_REPORT']) => ({
   actualUserId: userId, role, authorizedUnitIds: new Set(units), actions,
 });
 

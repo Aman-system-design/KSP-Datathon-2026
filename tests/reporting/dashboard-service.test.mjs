@@ -5,7 +5,7 @@ import { buildDemoState } from '../../src/backend/repository/build-demo-state.mj
 import { MemoryIntelligenceRepository } from '../../src/backend/repository/memory-repository.mjs';
 import { createDashboardService } from '../../src/backend/reporting/dashboard-service.mjs';
 
-const access = (userId, role = 'CRIME_ANALYST', actions = []) => ({
+const access = (userId, role = 'CRIME_ANALYST', actions = ['READ_DASHBOARD', 'MANAGE_DASHBOARD']) => ({
   actualUserId: userId, role, scopeUnitId: 101, authorizedUnitIds: new Set([101]), actions,
 });
 
@@ -58,7 +58,7 @@ test('dashboard owner cannot attach another user private report', async () => {
 
 test('personal landing overrides a role default without mutating it', async () => {
   const { service } = harness();
-  const admin = access('ADMIN', 'SYSTEM_ADMINISTRATOR', ['MANAGE_GLOBAL_CONTENT']);
+  const admin = access('ADMIN', 'SYSTEM_ADMINISTRATOR', ['MANAGE_GLOBAL_CONTENT', 'READ_DASHBOARD', 'MANAGE_DASHBOARD']);
   const roleDashboard = await service.create({ access: admin, input: { name: 'Analyst default' } });
   await service.setRoleDefault({ access: admin, dashboardId: roleDashboard.id, role: 'CRIME_ANALYST' });
 
@@ -79,11 +79,11 @@ test('only administrator permission sets a role default', async () => {
     { code: 'FORBIDDEN_ACTION' },
   );
   await assert.rejects(
-    service.setRoleDefault({ access: access('ADMIN', 'PLATFORM_ADMIN', ['MANAGE_GLOBAL_CONTENT']), dashboardId: dashboard.id, role: 'MADE_UP_ROLE' }),
+    service.setRoleDefault({ access: access('ADMIN', 'PLATFORM_ADMIN', ['MANAGE_GLOBAL_CONTENT', 'READ_DASHBOARD', 'MANAGE_DASHBOARD']), dashboardId: dashboard.id, role: 'MADE_UP_ROLE' }),
     { code: 'INVALID_REQUEST' },
   );
   await assert.rejects(
-    service.setRoleDefault({ access: access('ADMIN', 'PLATFORM_ADMIN', ['MANAGE_GLOBAL_CONTENT']), dashboardId: dashboard.id, role: 'REGIONAL_LEADERSHIP' }),
+    service.setRoleDefault({ access: access('ADMIN', 'PLATFORM_ADMIN', ['MANAGE_GLOBAL_CONTENT', 'READ_DASHBOARD', 'MANAGE_DASHBOARD']), dashboardId: dashboard.id, role: 'REGIONAL_LEADERSHIP' }),
     { code: 'INVALID_REQUEST' },
   );
 });
@@ -91,7 +91,7 @@ test('only administrator permission sets a role default', async () => {
 test('visible dashboards expose a safe owned shared or system relationship', async () => {
   const { service, repository } = harness();
   const viewer = access('VIEWER');
-  const admin = access('ADMIN', 'SYSTEM_ADMINISTRATOR', ['MANAGE_GLOBAL_CONTENT']);
+  const admin = access('ADMIN', 'SYSTEM_ADMINISTRATOR', ['MANAGE_GLOBAL_CONTENT', 'READ_DASHBOARD', 'MANAGE_DASHBOARD']);
   const owned = await service.create({ access: viewer, input: { name: 'Owned desk' } });
   const shared = await service.create({ access: access('OTHER'), input: { name: 'Shared desk' } });
   await repository.createContentShare({
@@ -198,7 +198,7 @@ test('station dashboards reject and filter reports outside station cases and ale
 test('station dashboard policy hides unrelated and unsafe system dashboards everywhere', async () => {
   const { service, repository } = harness();
   const station = access('STATION', 'STATION_OPERATIONS');
-  const admin = access('ADMIN', 'SYSTEM_ADMINISTRATOR', ['MANAGE_GLOBAL_CONTENT']);
+  const admin = access('ADMIN', 'SYSTEM_ADMINISTRATOR', ['MANAGE_GLOBAL_CONTENT', 'READ_DASHBOARD', 'MANAGE_DASHBOARD']);
   const unrelated = await service.create({ access: admin, input: { name: 'State Intelligence' } });
   await repository.updateDashboard(unrelated.id, unrelated.version, { visibility: 'GLOBAL' });
   await assert.rejects(service.get({ access: station, dashboardId: unrelated.id }), { code: 'NOT_FOUND' });
@@ -215,7 +215,7 @@ test('station dashboard policy hides unrelated and unsafe system dashboards ever
 test('station clone copies validated items, persists landing, and compensates replacement failures', async () => {
   const { service, repository } = harness();
   const station = access('STATION', 'STATION_OPERATIONS');
-  const admin = access('ADMIN', 'SYSTEM_ADMINISTRATOR', ['MANAGE_GLOBAL_CONTENT']);
+  const admin = access('ADMIN', 'SYSTEM_ADMINISTRATOR', ['MANAGE_GLOBAL_CONTENT', 'READ_DASHBOARD', 'MANAGE_DASHBOARD']);
   await repository.createReport({ id: 'R-CASE', ownerUserId: 'ADMIN', visibility: 'GLOBAL', version: 1, definition: { sourceKey: 'stationCases' } });
   const source = await service.create({ access: admin, input: { name: 'Station Operations' } });
   await service.setRoleDefault({ access: admin, dashboardId: source.id, role: 'STATION_OPERATIONS' });
@@ -245,7 +245,7 @@ test('station clone copies validated items, persists landing, and compensates re
 
 test('station role-default validation is preflighted and replacement failure restores the prior default', async () => {
   const { service, repository } = harness();
-  const admin = access('ADMIN', 'SYSTEM_ADMINISTRATOR', ['MANAGE_GLOBAL_CONTENT']);
+  const admin = access('ADMIN', 'SYSTEM_ADMINISTRATOR', ['MANAGE_GLOBAL_CONTENT', 'READ_DASHBOARD', 'MANAGE_DASHBOARD']);
   await repository.createReport({ id: 'R-OK', ownerUserId: 'ADMIN', visibility: 'GLOBAL', version: 1, definition: { sourceKey: 'stationCases' } });
   await repository.createReport({ id: 'R-BAD-DEFAULT', ownerUserId: 'ADMIN', visibility: 'GLOBAL', version: 1, definition: { sourceKey: 'hotspots' } });
   const current = await service.create({ access: admin, input: { name: 'Current station default' } });
@@ -271,7 +271,7 @@ test('station role-default validation is preflighted and replacement failure res
 test('role-default replacement reconciles write-then-throw outcomes at both mutation stages', async () => {
   for (const failureStage of ['unset-current', 'publish-candidate']) {
     const { service, repository } = harness();
-    const admin = access('ADMIN', 'SYSTEM_ADMINISTRATOR', ['MANAGE_GLOBAL_CONTENT']);
+    const admin = access('ADMIN', 'SYSTEM_ADMINISTRATOR', ['MANAGE_GLOBAL_CONTENT', 'READ_DASHBOARD', 'MANAGE_DASHBOARD']);
     await repository.createReport({ id: `R-OK-${failureStage}`, ownerUserId: 'ADMIN', visibility: 'GLOBAL', version: 1, definition: { sourceKey: 'stationCases' } });
     const current = await service.create({ access: admin, input: { name: `Current ${failureStage}` } });
     const candidate = await service.create({ access: admin, input: { name: `Candidate ${failureStage}` } });

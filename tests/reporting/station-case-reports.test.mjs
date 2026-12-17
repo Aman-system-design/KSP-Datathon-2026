@@ -9,7 +9,7 @@ import { createReportService } from '../../src/backend/reporting/report-service.
 const NOW = '2026-07-26T00:00:00Z';
 const owner = {
   actualUserId: 'OWNER', role: 'STATION_OPERATIONS', scopeUnitId: 1001,
-  authorizedUnitIds: new Set([1001]), actions: ['READ_CASE'],
+  authorizedUnitIds: new Set([1001]), actions: ['READ_CASE', 'READ_REPORT', 'MANAGE_REPORT'],
 };
 
 const caseRow = (index, overrides = {}) => ({

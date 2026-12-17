@@ -10,7 +10,7 @@ const analyst = {
   actualRole: 'CRIME_ANALYST', role: 'CRIME_ANALYST', demoPersona: false,
   personaSwitchAllowed: false, availablePersonas: [], scopeUnitId: 101,
   authorizedUnitIds: new Set([101, 1001]),
-  actions: ['READ_ALERT', 'READ_ANOMALY'], syntheticData: true,
+  actions: ['READ_ALERT', 'READ_ANOMALY', 'READ_REPORT', 'MANAGE_REPORT', 'READ_DASHBOARD', 'MANAGE_DASHBOARD'], syntheticData: true,
 };
 
 test('workspace services expose a complete report-to-dashboard-to-alert vertical slice', async () => {
@@ -140,7 +140,7 @@ test('station workspace prefers a validated owned landing over its role default'
     idFactory: prefix => `${prefix}-${++id}`,
   });
   const station = { ...analyst, actualUserId: 'CAT-STATION', role: 'STATION_OPERATIONS', actualRole: 'STATION_OPERATIONS' };
-  const admin = { ...analyst, actualUserId: 'CAT-ADMIN', role: 'PLATFORM_ADMIN', actions: ['MANAGE_GLOBAL_CONTENT'] };
+  const admin = { ...analyst, actualUserId: 'CAT-ADMIN', role: 'PLATFORM_ADMIN', actions: ['MANAGE_GLOBAL_CONTENT', 'READ_DASHBOARD', 'MANAGE_DASHBOARD'] };
   const personal = await services.createDashboard({ access: station, body: { name: 'State Intelligence' } });
   await services.setLandingDashboard({ access: station, body: { dashboardId: personal.data.id } });
   const stationDefault = await services.createDashboard({ access: admin, body: { name: 'Station Operations' } });
@@ -217,7 +217,7 @@ test('station alert reports execute through the authorized alert service and ret
   });
   const station = {
     ...analyst, actualUserId: 'CAT-STATION', role: 'STATION_OPERATIONS', actualRole: 'STATION_OPERATIONS',
-    scopeUnitId: 1001, authorizedUnitIds: new Set([1001]), actions: ['READ_ALERT'],
+    scopeUnitId: 1001, authorizedUnitIds: new Set([1001]), actions: ['READ_ALERT', 'READ_REPORT', 'MANAGE_REPORT'],
   };
   const report = await services.createReport({ access: station, body: {
     name: 'Active Alerts', sourceKey: 'alerts', dimensions: [],
@@ -241,7 +241,7 @@ test('station-owned bootstrap resources stay private and do not replace the stat
     ...analyst, actualUserId: 'CAT-STATION', role: 'STATION_OPERATIONS', actualRole: 'STATION_OPERATIONS',
     scopeUnitId: 1001, authorizedUnitIds: new Set([1001]),
   };
-  const admin = { ...analyst, actualUserId: 'CAT-ADMIN', role: 'PLATFORM_ADMIN', actions: ['MANAGE_GLOBAL_CONTENT'] };
+  const admin = { ...analyst, actualUserId: 'CAT-ADMIN', role: 'PLATFORM_ADMIN', actions: ['MANAGE_GLOBAL_CONTENT', 'READ_DASHBOARD', 'MANAGE_DASHBOARD'] };
   const stateViewer = { ...analyst, actualUserId: 'CAT-STATE', role: 'STATE_LEADERSHIP', actualRole: 'STATE_LEADERSHIP' };
   const defaultDashboard = await services.createDashboard({ access: admin, body: { name: 'Station Operations' } });
   await services.setRoleDefault({ access: admin, params: { dashboardId: defaultDashboard.data.id }, body: { role: 'STATION_OPERATIONS' } });

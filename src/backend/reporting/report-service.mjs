@@ -77,7 +77,7 @@ export function createReportService({ repository, readServices, mapViewService, 
 
   return Object.freeze({
     async create({ access, input, requestId, idempotencyKey }) {
-      if (!access?.actualUserId) fail('FORBIDDEN_ACTION');
+      if (!access?.actualUserId || !hasAction(access, 'MANAGE_REPORT')) fail('FORBIDDEN_ACTION');
       const definition = normalizedReport(input);
       if (!isReportSourceAllowed(access, definition.sourceKey)) fail('INVALID_REQUEST');
       await authorizeMapReference(definition, access, requestId);
@@ -107,8 +107,12 @@ export function createReportService({ repository, readServices, mapViewService, 
         fail('IDEMPOTENCY_CONFLICT');
       }
     },
-    async get({ access, reportId }) { return requireVisible(reportId, access); },
+    async get({ access, reportId }) {
+      if (!hasAction(access, 'READ_REPORT')) fail('FORBIDDEN_ACTION');
+      return requireVisible(reportId, access);
+    },
     async list({ access }) {
+      if (!hasAction(access, 'READ_REPORT')) fail('FORBIDDEN_ACTION');
       const reports = await repository.listReports();
       const result = [];
       for (const report of reports) if (await visible(report, access)) result.push({
@@ -118,6 +122,7 @@ export function createReportService({ repository, readServices, mapViewService, 
       return result;
     },
     async update({ access, reportId, expectedVersion, input, requestId }) {
+      if (!hasAction(access, 'MANAGE_REPORT')) fail('FORBIDDEN_ACTION');
       await requireOwner(reportId, access);
       const definition = normalizedReport(input);
       if (!isReportSourceAllowed(access, definition.sourceKey)) fail('INVALID_REQUEST');
@@ -130,6 +135,7 @@ export function createReportService({ repository, readServices, mapViewService, 
       return updated;
     },
     async execute({ access, reportId, requestId, runtimeFilters }) {
+      if (!hasAction(access, 'READ_REPORT')) fail('FORBIDDEN_ACTION');
       const report = await requireVisible(reportId, access);
       const executionDefinition = withRuntimeFilters(report.definition, runtimeFilters);
       if (report.definition.visualization.type === 'map') {
@@ -158,6 +164,7 @@ export function createReportService({ repository, readServices, mapViewService, 
       };
     },
     async share({ access, reportId, target, permission = 'VIEW' }) {
+      if (!hasAction(access, 'MANAGE_REPORT')) fail('FORBIDDEN_ACTION');
       await requireOwner(reportId, access);
       const values = [target?.userId, target?.role, target?.unitId].filter(value => value !== undefined);
       if (values.length !== 1 || permission !== 'VIEW') fail('INVALID_REQUEST');
@@ -177,6 +184,7 @@ export function createReportService({ repository, readServices, mapViewService, 
       return updated;
     },
     async remove({ access, reportId }) {
+      if (!hasAction(access, 'MANAGE_REPORT')) fail('FORBIDDEN_ACTION');
       await requireOwner(reportId, access);
       if (await repository.isReportReferenced(reportId)) fail('RESOURCE_IN_USE');
       await repository.deleteReport(reportId);

@@ -30,6 +30,7 @@ export function createWorkspaceServices({ repository, readServices, mapViewServi
       return caseService.get({ access, caseId: params.caseId });
     },
     async listReportSources({ access } = {}) {
+      if (!access?.actions?.includes('READ_REPORT')) fail('FORBIDDEN_ACTION');
       return envelope(visibleReportSources(access, Object.values(REPORT_SOURCES)).map(source => structuredClone(source)));
     },
     async listReports({ access }) { return envelope(await reports.list({ access })); },
@@ -101,7 +102,9 @@ export function createWorkspaceServices({ repository, readServices, mapViewServi
           || row.relationship === 'OWNED')
         : allDashboards;
       const availableReports = reportsResult.status === 'fulfilled' ? reportsResult.value : [];
-      const semanticSources = visibleReportSources(access, Object.values(REPORT_SOURCES)).map(source => source.key);
+      const semanticSources = access.actions?.includes('READ_REPORT')
+        ? visibleReportSources(access, Object.values(REPORT_SOURCES)).map(source => source.key)
+        : [];
       const alertResult = alertsResult.status === 'fulfilled' ? alertsResult.value : { data: { items: [] } };
       const scopedUnit = unitsResult.status === 'fulfilled'
         ? unitsResult.value.find(unit => Number(unit.UnitID) === Number(access.scopeUnitId)) : undefined;
